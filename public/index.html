@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Trusted Marketplace is an online marketplace where anyone in Uganda can buy and sell goods.">
+<title>Trusted Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B6B5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marketplace">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="stylesheet" href="/style.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="logo" href="#home" aria-label="Trusted Marketplace home">
+      <svg viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 9c0-4 4-7 10-7s10 3 10 7v17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 15h20M3 21h20"/></svg>
+      Trusted Marketplace
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#browse" data-nav="browse">Browse</a>
+      <a href="#sell" data-nav="sell">Sell</a>
+      <a href="#how-it-works" data-nav="how-it-works">How it works</a>
+    </nav>
+    <span class="sp"></span>
+    <span id="authslot"></span>
+    <a class="cartlink" href="#cart" aria-label="Open cart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+      <span class="cl">Cart</span> <span class="n" id="cartn" data-zero="1">0</span>
+    </a>
+  </div>
+</header>
+<main id="app"><div class="loading">Loading Trusted Marketplace</div></main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="logo" href="#home"><svg viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 9c0-4 4-7 10-7s10 3 10 7v17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 15h20M3 21h20"/></svg>Trusted Marketplace</a>
+        <p class="muted" style="margin-top:12px;max-width:34ch">An online market where anyone can buy and sell goods, from phones and furniture to a sack of maize.</p>
+      </div>
+      <div><h3>Shop</h3><ul id="foot-cats"></ul></div>
+      <div><h3>Company</h3><ul>
+        <li><a href="#sell">Sell an item</a></li>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#how-it-works">Safety tips</a></li>
+        <li><a href="#account">Your account</a></li>
+      </ul></div>
+    </div>
+    <div class="base">Made in Uganda. Prices are in Uganda shillings (UGX).</div>
+  </div>
+</footer>
+<nav class="tabbar" aria-label="App"><a href="#home" data-tab="home"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="tl">Home</span></a><a href="#browse" data-tab="browse"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span class="tl">Browse</span></a><a href="#sell" data-tab="sell" class="sellbtn"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tl">Sell</span></a><a href="#cart" data-tab="cart"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg><b class="tn" id="tabcartn" hidden>0</b></span><span class="tl">Cart</span></a><a href="#account" data-tab="account"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="tl">Account</span></a></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
