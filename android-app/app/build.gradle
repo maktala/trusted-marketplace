@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
- def appUrl = (project.findProperty('APP_URL') ?: 'https://REPLACE-WITH-YOUR-LIVE-SITE.onrender.com').toString()
+ def appUrl = (project.findProperty('APP_URL') ?: 'https://trusted-marketplace-y5nh.onrender.com').toString()
 
 android {
     namespace 'ug.co.trustedmarketplace.app'
