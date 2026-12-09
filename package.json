@@ -1,0 +1,11 @@
+{
+  "name": "trusted-marketplace",
+  "version": "1.0.0",
+  "description": "Trusted Marketplace: an online marketplace with real accounts, listings and orders",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=22.13" }
+}

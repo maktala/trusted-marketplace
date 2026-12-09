@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: trusted-marketplace
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: ''
+    startCommand: node server.js
+    healthCheckPath: /api/categories
+    disk:
+      name: marketplace-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_EMAIL
+        sync: false
