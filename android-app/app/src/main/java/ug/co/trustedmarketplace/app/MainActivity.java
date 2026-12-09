@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl(BuildConfig.WEB_APP_URL);
+        webView.loadUrl("https://trusted-marketplace-y5nh.onrender.com/");
     }
 
     @Override
