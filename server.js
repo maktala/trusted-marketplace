@@ -41,7 +41,10 @@ CREATE TABLE IF NOT EXISTS offers(
 `);
 
 if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "banned")) db.exec("ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0");
-const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+const ADMIN_EMAILS = String(process.env.ADMIN_EMAIL || "")
+  .split(",")
+  .map(email => email.trim().toLowerCase())
+  .filter(Boolean);
 const isAdmin = (u) => !!u && !!ADMIN_EMAIL && u.email === ADMIN_EMAIL;
 const ICONS = ["phone", "laptop", "headphones", "shirt", "sofa", "plant", "car", "book", "tag", "basket", "wrench"];
 if (!db.prepare("SELECT 1 FROM categories LIMIT 1").get()) {
