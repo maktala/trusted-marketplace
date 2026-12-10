@@ -410,6 +410,23 @@ route("POST", "/api/admin/users/:id/ban", (req, res, b, p) => {
   if (ban) { q("DELETE FROM sessions WHERE user_id=?").run(u.id); q("UPDATE listings SET status='removed' WHERE user_id=? AND status='active'").run(u.id); }
   return { ok: true };
 });
+route("DELETE", "/api/admin/users/:id", (req, res, b, p) => {
+  const me = needAdmin(req);
+  const userId = int(p.id, 1, Number.MAX_SAFE_INTEGER, "User");
+  const u = q("SELECT * FROM users WHERE id=?").get(userId);
+  if (!u) throw new HttpError(404, "User not found.");
+  if (u.id === me.id || isAdmin(u)) throw bad("You can not delete the Owner account.");
+  const linked = q("SELECT (SELECT COUNT(*) FROM listings WHERE user_id=?) AS listings,(SELECT COUNT(*) FROM orders WHERE buyer_id=?) AS buyer_orders,(SELECT COUNT(*) FROM order_items WHERE seller_id=?) AS seller_orders,(SELECT COUNT(*) FROM offers WHERE buyer_id=? OR listing_id IN (SELECT id FROM listings WHERE user_id=?)) AS offers").get(userId,userId,userId,userId,userId);
+  if (linked.listings || linked.buyer_orders || linked.seller_orders || linked.offers)
+    throw bad("This account has marketplace activity. Suspend it instead; accounts with listings, orders or offers cannot be deleted.");
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    q("DELETE FROM sessions WHERE user_id=?").run(userId);
+    q("DELETE FROM users WHERE id=?").run(userId);
+    db.exec("COMMIT");
+    return { ok: true };
+  } catch (e) { db.exec("ROLLBACK"); throw e; }
+});
 route("POST", "/api/admin/orders/:id/status", (req, res, b, p) => {
   needAdmin(req);
   const allowed = ["awaiting_payment", "pay_on_delivery", "paid", "completed", "cancelled"];
