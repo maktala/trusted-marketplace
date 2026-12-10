@@ -117,7 +117,7 @@ function clearSession(req, res) {
 }
 function currentUser(req) {
   const t = cookies(req).tm_session; if (!t) return null;
-  const row = q("SELECT u.id,u.name,u.email,u.phone,u.created_at,u.banned,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?").get(sha(t));
+  const row = q("SELECT u.id,u.name,u.email,u.phone,u.created_at,u.banned,u.seller_payment_status,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?").get(sha(t));
   if (!row || row.banned) return null;
   if (row.expires < now()) { q("DELETE FROM sessions WHERE token_hash=?").run(sha(t)); return null; }
   return row;
