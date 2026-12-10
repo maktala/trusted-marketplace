@@ -387,9 +387,10 @@ route("GET", "/api/admin/overview", (req) => {
 route("POST", "/api/admin/seller-payments/:id/status", (req, res, b, p) => {
   needAdmin(req);
   if (!["approved", "rejected"].includes(b.status)) throw bad("Choose approve or reject.");
-  const seller = q("SELECT id FROM users WHERE id=?").get(+p.id);
+  const seller = q("SELECT id,seller_payment_status FROM users WHERE id=?").get(+p.id);
   if (!seller) throw new HttpError(404, "Seller not found.");
-  q("UPDATE users SET seller_payment_status=?,seller_paid_at=? WHERE id=?")
+  if (seller.seller_payment_status !== "pending") throw bad("This seller has no payment awaiting verification.");
+  q("UPDATE users SET seller_payment_status=?,seller_paid_at=? WHERE id=? AND seller_payment_status='pending'")
     .run(b.status, b.status === "approved" ? now() : null, seller.id);
   return { ok: true };
 });
