@@ -40,7 +40,13 @@ CREATE TABLE IF NOT EXISTS offers(
   amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
 `);
 
-if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "banned")) db.exec("ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0");
+const userColumns = db.prepare("PRAGMA table_info(users)").all().map((c) => c.name);
+if (!userColumns.includes("banned")) db.exec("ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0");
+if (!userColumns.includes("seller_payment_status")) db.exec("ALTER TABLE users ADD COLUMN seller_payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+if (!userColumns.includes("seller_payment_method")) db.exec("ALTER TABLE users ADD COLUMN seller_payment_method TEXT");
+if (!userColumns.includes("seller_payment_reference")) db.exec("ALTER TABLE users ADD COLUMN seller_payment_reference TEXT");
+if (!userColumns.includes("seller_payment_submitted_at")) db.exec("ALTER TABLE users ADD COLUMN seller_payment_submitted_at INTEGER");
+if (!userColumns.includes("seller_paid_at")) db.exec("ALTER TABLE users ADD COLUMN seller_paid_at INTEGER");
 const ADMIN_EMAILS = String(process.env.ADMIN_EMAIL || "")
   .split(",")
   .map(email => email.trim().toLowerCase())
@@ -117,7 +123,7 @@ function currentUser(req) {
   return row;
 }
 function needUser(req) { const u = currentUser(req); if (!u) throw new HttpError(401, "Please sign in first."); return u; }
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, since: new Date(u.created_at).getFullYear(), admin: isAdmin(u) });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, since: new Date(u.created_at).getFullYear(), admin: isAdmin(u), sellerPaymentStatus: u.seller_payment_status || "unpaid" });
 function needAdmin(req) { const u = needUser(req); if (!isAdmin(u)) throw new HttpError(403, "Owner access only."); return u; }
 
 const hits = new Map();
@@ -254,8 +260,29 @@ route("POST", "/api/listings/batch", (req, res, b) => {
   return { listings: rows.map(shape) };
 });
 
+route("GET", "/api/seller/payment", (req) => {
+  const u = needUser(req);
+  const row = q("SELECT seller_payment_status,seller_payment_method,seller_payment_reference,seller_payment_submitted_at,seller_paid_at FROM users WHERE id=?").get(u.id);
+  return { fee: 5000, status: row.seller_payment_status, method: row.seller_payment_method, reference: row.seller_payment_reference, submittedAt: row.seller_payment_submitted_at, paidAt: row.seller_paid_at,
+    methods: [{ id: "mtn", number: "0767221161", name: "Nakayemba Hadijah" }, { id: "airtel", number: "0704487389", name: "Muhumuza Traver" }] };
+});
+route("POST", "/api/seller/payment", (req, res, b) => {
+  const u = needUser(req);
+  const method = str(b.method, 10, "Payment method").toLowerCase();
+  if (!["mtn", "airtel"].includes(method)) throw bad("Choose MTN Mobile Money or Airtel Money.");
+  const reference = str(b.reference, 80, "Transaction reference");
+  if (!/^[A-Za-z0-9-]{5,80}$/.test(reference)) throw bad("Enter a valid transaction reference.");
+  const row = q("SELECT seller_payment_status FROM users WHERE id=?").get(u.id);
+  if (row.seller_payment_status === "approved") throw bad("Your seller registration is already approved.");
+  q("UPDATE users SET seller_payment_status='pending',seller_payment_method=?,seller_payment_reference=?,seller_payment_submitted_at=?,seller_paid_at=NULL WHERE id=?")
+    .run(method, reference, now(), u.id);
+  return { status: "pending" };
+});
+
 route("POST", "/api/listings", (req, res, b) => {
   const u = needUser(req);
+  if (!isAdmin(u) && q("SELECT seller_payment_status FROM users WHERE id=?").get(u.id).seller_payment_status !== "approved")
+    throw new HttpError(403, "Complete the UGX 5,000 seller registration payment and wait for Owner approval before publishing listings.");
   limit("list:" + u.id, 30, 36e5);
   const title = str(b.title, 70, "Title");
   if (!catIds().includes(b.category)) throw bad("Choose a category.");
@@ -354,7 +381,17 @@ route("GET", "/api/admin/overview", (req) => {
     id: o.id, no: o.no, name: o.name, phone: o.phone, email: o.buyer_email, total: o.total, status: o.status, pay: o.pay, delivery: o.delivery, created: o.created_at,
     items: q("SELECT oi.title,oi.qty,oi.price,u.name AS seller,u.phone AS seller_phone FROM order_items oi JOIN users u ON u.id=oi.seller_id WHERE oi.order_id=?").all(o.id),
   }));
-  return { stats, users, listings, orders, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAIL } };
+  const sellerPayments = q("SELECT id,name,email,phone,seller_payment_method AS method,seller_payment_reference AS reference,seller_payment_submitted_at AS submitted_at FROM users WHERE seller_payment_status='pending' ORDER BY seller_payment_submitted_at ASC").all();
+  return { stats, users, listings, orders, sellerPayments, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAIL } };
+});
+route("POST", "/api/admin/seller-payments/:id/status", (req, res, b, p) => {
+  needAdmin(req);
+  if (!["approved", "rejected"].includes(b.status)) throw bad("Choose approve or reject.");
+  const seller = q("SELECT id FROM users WHERE id=?").get(+p.id);
+  if (!seller) throw new HttpError(404, "Seller not found.");
+  q("UPDATE users SET seller_payment_status=?,seller_paid_at=? WHERE id=?")
+    .run(b.status, b.status === "approved" ? now() : null, seller.id);
+  return { ok: true };
 });
 route("POST", "/api/admin/listings/:id/remove", (req, res, b, p) => {
   needAdmin(req);
