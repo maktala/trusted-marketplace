@@ -274,6 +274,7 @@ route("POST", "/api/seller/payment", (req, res, b) => {
   if (!/^[A-Za-z0-9-]{5,80}$/.test(reference)) throw bad("Enter a valid transaction reference.");
   const row = q("SELECT seller_payment_status FROM users WHERE id=?").get(u.id);
   if (row.seller_payment_status === "approved") throw bad("Your seller registration is already approved.");
+  if (row.seller_payment_status === "pending") throw bad("Your payment reference is already awaiting Owner verification.");
   q("UPDATE users SET seller_payment_status='pending',seller_payment_method=?,seller_payment_reference=?,seller_payment_submitted_at=?,seller_paid_at=NULL WHERE id=?")
     .run(method, reference, now(), u.id);
   return { status: "pending" };
