@@ -33,7 +33,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.55 var(--body);-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 a{color:inherit}
 img,svg{max-width:100%}
@@ -281,14 +281,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
 /* Marketplace photo background — preserve the original layout and sizing */
 body{
   background-color:var(--bg);
-  background-image:linear-gradient(rgba(242,244,241,.84),rgba(242,244,241,.84)),url('/marketplace-background.jpg');
+  background-image:linear-gradient(rgba(242,244,241,.58),rgba(242,244,241,.84)),url('/marketplace-background.jpg');
   background-size:cover;
   background-position:center top;
   background-repeat:no-repeat;
   background-attachment:fixed;
 }
 :root[data-theme="dark"] body{
-  background-image:linear-gradient(rgba(13,20,18,.86),rgba(13,20,18,.86)),url('/marketplace-background.jpg');
+  background-image:linear-gradient(rgba(13,20,18,.68),rgba(13,20,18,.86)),url('/marketplace-background.jpg');
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) body{
