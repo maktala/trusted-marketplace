@@ -45,6 +45,7 @@ const ADMIN_EMAILS = String(process.env.ADMIN_EMAIL || "")
   .split(",")
   .map(email => email.trim().toLowerCase())
   .filter(Boolean);
+const ADMIN_EMAIL = ADMIN_EMAILS[0] || "";
 const isAdmin = (u) => !!u && ADMIN_EMAILS.includes(u.email);
 const ICONS = ["phone", "laptop", "headphones", "shirt", "sofa", "plant", "car", "book", "tag", "basket", "wrench"];
 if (!db.prepare("SELECT 1 FROM categories LIMIT 1").get()) {
