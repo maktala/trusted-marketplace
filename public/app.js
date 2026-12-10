@@ -288,7 +288,7 @@ function viewAdmin() {
    body = CATS.map(row).join("") + '<h3 style="margin-top:8px">Add a category</h3>' + row(null);
   }
   else body = d.users.map(function (u) {
-   return '<div class="rowitem"><div class="t"><h3>' + esc(u.name) + (u.admin ? ' <span class="pill ok">Owner</span>' : '') + (u.banned ? ' <span class="pill warn">Suspended</span>' : '') + '</h3><span class="meta">' + esc(u.email) + ' . <span class="mono">' + esc(u.phone) + '</span></span><span class="meta">Joined ' + dt(u.created_at) + ' . ' + u.listings + ' active listings</span></div><div class="r">' + (u.admin ? '' : '<button class="linkbtn" data-act="adminban" data-id="' + u.id + '" data-ban="' + (u.banned ? 0 : 1) + '">' + (u.banned ? "Restore account" : "Suspend account") + '</button>') + '</div></div>';
+   return '<div class="rowitem"><div class="t"><h3>' + esc(u.name) + (u.admin ? ' <span class="pill ok">Owner</span>' : '') + (u.banned ? ' <span class="pill warn">Suspended</span>' : '') + '</h3><span class="meta">' + esc(u.email) + ' . <span class="mono">' + esc(u.phone) + '</span></span><span class="meta">Joined ' + dt(u.created_at) + ' . ' + u.listings + ' active listings</span></div><div class="r">' + (u.admin ? '' : '<button class="linkbtn" data-act="adminban" data-id="' + u.id + '" data-ban="' + (u.banned ? 0 : 1) + '">' + (u.banned ? "Restore account" : "Suspend account") + '</button><button class="linkbtn" data-act="admindelete" data-id="' + u.id + '">Delete account</button>') + '</div></div>';
   }).join("");
   var mailnote = d.mail.enabled ? "<b>Email alerts are on.</b> New orders are emailed to " + esc(d.mail.to || "sellers") + " and to each seller." : "<b>Email alerts are off.</b> Add RESEND_API_KEY on your host to get an email for every new order.";
   setApp('<div class="wrap"><div class="pagehead"><p class="eyebrow">Owner dashboard</p><h1 style="font-size:clamp(2rem,5vw,3rem)">Manage the marketplace</h1></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:22px">' + tiles + '</div><p class="note" style="margin-bottom:14px">' + mailnote + '</p><div class="chiprow">' + tabs + '</div><div class="acct">' + body + '</div></div>');
@@ -364,6 +364,11 @@ document.addEventListener("click", function (e) {
  else if (act === "sellerpayapprove" || act === "sellerpayreject") { api("POST", "/api/admin/seller-payments/" + id + "/status", { status: act === "sellerpayapprove" ? "approved" : "rejected" }).then(function () { toast(act === "sellerpayapprove" ? "Seller payment approved" : "Payment rejected"); viewAdmin(); }).catch(fail); }
  else if (act === "adminremove") { api("POST", "/api/admin/listings/" + id + "/remove", {}).then(function () { toast("Listing removed"); viewAdmin(); }).catch(fail); }
  else if (act === "adminban") { api("POST", "/api/admin/users/" + id + "/ban", { banned: el.getAttribute("data-ban") === "1" }).then(function () { toast("Account updated"); viewAdmin(); }).catch(fail); }
+ else if (act === "admindelete") {
+  if (window.confirm("Permanently delete this account and its pending seller-payment details? This cannot be undone.")) {
+   api("DELETE", "/api/admin/users/" + id).then(function () { toast("Account deleted"); viewAdmin(); }).catch(fail);
+  }
+ }
  else if (act === "delist") { api("DELETE", "/api/listings/" + id).then(function () { toast("Listing removed"); viewAccount(); }).catch(fail); }
 });
 function onFilter(e) {
