@@ -247,6 +247,7 @@ route("GET", "/api/listings/:id", (req, res, b, p) => {
 
 route("POST", "/api/listings/batch", (req, res, b) => {
   const ids = (Array.isArray(b.ids) ? b.ids : []).slice(0, 30).map((x) => +x).filter(Boolean);
+  const ADMIN_EMAIL = ADMIN_EMAILS[0] || "";
   if (!ids.length) return { listings: [] };
   const rows = db.prepare(`${LISTING_SQL} WHERE l.id IN (${ids.map(() => "?").join(",")})`).all(...ids);
   return { listings: rows.map(shape) };
