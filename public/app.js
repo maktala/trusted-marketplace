@@ -154,21 +154,31 @@ function viewAuth(mode) {
 }
 
 function viewSell() {
- if (!state.user) { setApp('<div class="wrap"><div class="auth"><div class="panel"><h1>Sign in to sell</h1><p class="muted">You need a free account so buyers know who they are dealing with.</p><a class="btn primary block" href="#register" data-act="needsell">Create an account</a><a class="btn ghost block" href="#login" data-act="needsell">Sign in</a></div></div></div>'); return; }
- var catOpts = CATS.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
- var condOpts = CONDS.map(function (c) { return '<option>' + c + '</option>'; }).join("");
- setApp('<div class="wrap"><div class="pagehead"><p class="eyebrow">Sell on Trusted Marketplace</p><h1 style="font-size:clamp(2rem,5vw,3rem)">List an item</h1><p class="muted" style="max-width:56ch">Fill in the details and watch your listing take shape on the right. It goes live as soon as you publish.</p></div>' +
-  '<div class="sellgrid"><form class="form" id="sellform" data-form="sell" novalidate>' +
-  '<div class="field"><span class="legend">Photo</span><label class="drop" for="f-img"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="22" height="18" rx="3"/><circle cx="10" cy="12" r="2"/><path d="M4 21l6-6 5 4 4-4 5 5"/></svg><span id="dropmsg">Tap to add a photo</span><input id="f-img" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div>' +
-  '<div class="field"><label for="f-title">What are you selling?</label><input id="f-title" type="text" maxlength="70" placeholder="Samsung Galaxy A54, 128 GB" autocomplete="off"><p class="err" data-err="title"></p></div>' +
-  '<div class="row"><div class="field"><label for="f-cat">Category</label><select id="f-cat">' + catOpts + '</select></div><div class="field"><label for="f-cond">Condition</label><select id="f-cond">' + condOpts + '</select></div></div>' +
-  '<div class="row"><div class="field"><label for="f-price">Price in UGX</label><input id="f-price" type="number" inputmode="numeric" min="1" step="500" placeholder="150000"><p class="err" data-err="price"></p></div><div class="field"><label for="f-stock">How many do you have?</label><input id="f-stock" type="number" inputmode="numeric" min="1" step="1" value="1"></div></div>' +
-  '<div class="field"><label for="f-loc">Where is it?</label><input id="f-loc" type="text" placeholder="Ntinda, Kampala" autocomplete="off"><p class="err" data-err="loc"></p></div>' +
-  '<div class="field"><label for="f-desc">Description</label><textarea id="f-desc" maxlength="800" placeholder="Age, condition, what is included, why you are selling"></textarea></div>' +
-  '<p class="formerr" id="sellerr" role="alert"></p><button class="btn primary" type="submit" data-label="Publish listing">Publish listing</button></form>' +
-  '<aside class="sticky"><p class="eyebrow" style="margin-bottom:10px">Live preview</p><div id="preview" style="max-width:320px"></div></aside></div></div>');
- updatePreview();
+ if (!state.user) { setApp('<div class="wrap"><div class="auth"><div class="panel"><h1>Sign in to sell</h1><p class="muted">Create an account, then complete the one-time UGX 5,000 seller registration.</p><a class="btn primary block" href="#register" data-act="needsell">Create an account</a><a class="btn ghost block" href="#login" data-act="needsell">Sign in</a></div></div></div>'); return; }
+ api("GET", "/api/seller/payment").then(function (p) {
+  if (p.status !== "approved" && !state.user.admin) {
+   var statusText = p.status === "pending" ? "Your payment reference has been submitted. The Owner will verify it before you can publish listings." : p.status === "rejected" ? "Your previous payment submission was not approved. Check the details and submit again." : "Pay the one-time seller registration fee of UGX 5,000, then submit your transaction reference.";
+   var methods = p.methods.map(function (m) { return '<div class="panel"><b>' + (m.id === "mtn" ? "MTN Mobile Money" : "Airtel Money") + '</b><p class="price">' + esc(m.number) + '</p><p class="muted">Registered name: ' + esc(m.name) + '</p></div>'; }).join("");
+   var form = p.status === "pending" ? '<p class="note">Status: Pending verification. Please do not submit another payment.</p>' : '<form class="form" data-form="seller-payment"><div class="field"><label for="seller-method">Payment network</label><select id="seller-method"><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option></select></div><div class="field"><label for="seller-reference">Mobile Money transaction reference</label><input id="seller-reference" maxlength="80" required placeholder="Enter transaction ID"></div><p class="formerr" id="sellerpayerr" role="alert"></p><button class="btn primary" type="submit">Submit payment reference</button></form>';
+   setApp('<div class="wrap"><div class="pagehead"><p class="eyebrow">Seller registration</p><h1>Pay UGX 5,000 once</h1><p class="muted">' + statusText + '</p></div><div class="acct"><section><h2>Send payment to either number</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">' + methods + '</div><p class="note">After sending UGX 5,000, enter the transaction reference below. Approval is manual; submitting a reference does not itself confirm payment.</p>' + form + '</section></div></div>');
+   return;
+  }
+  var catOpts = CATS.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join("");
+  var condOpts = CONDS.map(function (x) { return '<option>' + x + '</option>'; }).join("");
+  setApp('<div class="wrap"><div class="pagehead"><p class="eyebrow">Sell on Trusted Marketplace</p><h1 style="font-size:clamp(2rem,5vw,3rem)">List an item</h1><p class="muted" style="max-width:56ch">Your seller registration is approved. Fill in the details to publish your listing.</p></div>' +
+   '<div class="sellgrid"><form class="form" id="sellform" data-form="sell" novalidate>' +
+   '<div class="field"><span class="legend">Photo</span><label class="drop" for="f-img"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="22" height="18" rx="3"/><circle cx="10" cy="12" r="2"/><path d="M4 21l6-6 5 4 4-4 5 5"/></svg><span id="dropmsg">Tap to add a photo</span><input id="f-img" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div>' +
+   '<div class="field"><label for="f-title">What are you selling?</label><input id="f-title" type="text" maxlength="70" placeholder="Samsung Galaxy A54, 128 GB" autocomplete="off"><p class="err" data-err="title"></p></div>' +
+   '<div class="row"><div class="field"><label for="f-cat">Category</label><select id="f-cat">' + catOpts + '</select></div><div class="field"><label for="f-cond">Condition</label><select id="f-cond">' + condOpts + '</select></div></div>' +
+   '<div class="row"><div class="field"><label for="f-price">Price in UGX</label><input id="f-price" type="number" inputmode="numeric" min="1" step="500" placeholder="150000"><p class="err" data-err="price"></p></div><div class="field"><label for="f-stock">How many do you have?</label><input id="f-stock" type="number" inputmode="numeric" min="1" step="1" value="1"></div></div>' +
+   '<div class="field"><label for="f-loc">Where is it?</label><input id="f-loc" type="text" placeholder="Ntinda, Kampala" autocomplete="off"><p class="err" data-err="loc"></p></div>' +
+   '<div class="field"><label for="f-desc">Description</label><textarea id="f-desc" maxlength="800" placeholder="Age, condition, what is included, why you are selling"></textarea></div>' +
+   '<p class="formerr" id="sellerr" role="alert"></p><button class="btn primary" type="submit" data-label="Publish listing">Publish listing</button></form>' +
+   '<aside class="sticky"><p class="eyebrow" style="margin-bottom:10px">Live preview</p><div id="preview" style="max-width:320px"></div></aside></div></div>');
+  updatePreview();
+ }).catch(fail);
 }
+
 function previewProduct() { var cid = $("#f-cat").value; return { id: 0, title: $("#f-title").value.trim() || "Your item title", category: cid, price: +$("#f-price").value || 0, condition: $("#f-cond").value, location: $("#f-loc").value.trim() || "Location", image: state.draftImg }; }
 function updatePreview() { var el = $("#preview"); if (el) el.innerHTML = card(previewProduct()).replace('href="#product-0"', 'href="#sell" tabindex="-1"'); }
 function shrinkImage(file) {
@@ -259,7 +269,7 @@ function viewAdmin() {
  api("GET", "/api/admin/overview").then(function (d) {
   var s = d.stats;
   var tiles = [["Users", s.users], ["Active listings", s.listings], ["Orders", s.orders], ["Open orders", s.openOrders], ["Offers", s.offers], ["Order value", fmt(s.value)]].map(function (t) { return '<div class="panel" style="gap:4px"><span class="eyebrow">' + t[0] + '</span><span class="price" style="font-size:1.35rem">' + t[1] + '</span></div>'; }).join("");
-  var tabs = ["orders", "listings", "categories", "users"].map(function (t) { return '<button class="chip" data-act="admintab" data-id="' + t + '" aria-pressed="' + (adminTab === t) + '">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>'; }).join("");
+  var tabs = ["orders", "listings", "categories", "users", "seller-payments"].map(function (t) { return '<button class="chip" data-act="admintab" data-id="' + t + '" aria-pressed="' + (adminTab === t) + '">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>'; }).join("");
   var body;
   if (adminTab === "orders") body = d.orders.length ? d.orders.map(function (o) {
    var st = STATUS[o.status] || [o.status, "off"], opts = Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === o.status ? " selected" : "") + '>' + STATUS[k][0] + '</option>'; }).join("");
@@ -268,6 +278,9 @@ function viewAdmin() {
   else if (adminTab === "listings") body = d.listings.length ? d.listings.map(function (p) {
    return '<div class="rowitem"><div class="l"><a class="art" href="#product-' + p.id + '" style="--h:' + catOf(p.category).h + '">' + artOf(p) + '</a><div class="t"><a href="#product-' + p.id + '"><h3>' + esc(p.title) + '</h3></a><span class="price">' + fmt(p.price) + '</span><span class="meta">By ' + esc(p.seller.name) + ', ' + esc(p.sellerEmail) + '. ' + p.stock + ' left</span></div></div><div class="r"><span class="pill ' + (p.status === "active" ? "ok" : "off") + '">' + esc(p.status) + '</span><button class="linkbtn" data-act="adminremove" data-id="' + p.id + '">Remove listing</button></div></div>';
   }).join("") : '<p class="muted">No listings.</p>';
+  else if (adminTab === "seller-payments") body = d.sellerPayments.length ? d.sellerPayments.map(function (p) {
+   return '<div class="rowitem"><div class="t"><h3>' + esc(p.name) + '</h3><span class="meta">' + esc(p.email) + ' . <span class="mono">' + esc(p.phone) + '</span></span><span class="meta">' + (p.method === "mtn" ? "MTN Mobile Money" : "Airtel Money") + ' . Reference <b class="mono">' + esc(p.reference) + '</b></span><span class="meta">Submitted ' + dt(p.submitted_at) + '</span></div><div class="r"><button class="btn primary" data-act="sellerpayapprove" data-id="' + p.id + '">Approve</button><button class="btn ghost" data-act="sellerpayreject" data-id="' + p.id + '">Reject</button></div></div>';
+  }).join("") : '<p class="muted">No seller payments are waiting for verification.</p>';
   else if (adminTab === "categories") {
    var hueOpts = function (cur) { return HUES.map(function (h) { return '<option value="' + h[1] + '"' + (h[1] === cur ? " selected" : "") + '>' + h[0] + '</option>'; }).join(""); };
    var icoOpts = function (cur) { return Object.keys(IC).map(function (k) { return '<option' + (k === cur ? " selected" : "") + '>' + k + '</option>'; }).join(""); };
@@ -348,6 +361,7 @@ document.addEventListener("click", function (e) {
  }
  else if (act === "catdel") { api("POST", "/api/admin/categories/" + id + "/delete", {}).then(function () { return loadCats(); }).then(function () { toast("Category deleted"); viewAdmin(); }).catch(function (er) { toast(er.message); }); }
  else if (act === "admintab") { adminTab = id; viewAdmin(); }
+ else if (act === "sellerpayapprove" || act === "sellerpayreject") { api("POST", "/api/admin/seller-payments/" + id + "/status", { status: act === "sellerpayapprove" ? "approved" : "rejected" }).then(function () { toast(act === "sellerpayapprove" ? "Seller payment approved" : "Payment rejected"); viewAdmin(); }).catch(fail); }
  else if (act === "adminremove") { api("POST", "/api/admin/listings/" + id + "/remove", {}).then(function () { toast("Listing removed"); viewAdmin(); }).catch(fail); }
  else if (act === "adminban") { api("POST", "/api/admin/users/" + id + "/ban", { banned: el.getAttribute("data-ban") === "1" }).then(function () { toast("Account updated"); viewAdmin(); }).catch(fail); }
  else if (act === "delist") { api("DELETE", "/api/listings/" + id).then(function () { toast("Listing removed"); viewAccount(); }).catch(fail); }
@@ -383,6 +397,12 @@ document.addEventListener("submit", function (e) {
  else if (kind === "offer") {
   var v = +$("#offeramt").value; if (!v || v < 1) { $("#offererr").textContent = "Enter an amount in shillings."; return; } $("#offererr").textContent = "";
   api("POST", "/api/offers", { listingId: +form.getAttribute("data-id"), amount: v }).then(function () { $("#offermsg").textContent = "Offer of " + fmt(v) + " sent. The seller will call you on your mobile number if they accept."; $("#offeramt").value = ""; }).catch(function (er) { $("#offererr").textContent = er.message; if (er.status === 401) fail(er); });
+ }
+ else if (kind === "seller-payment") {
+  var reference = $("#seller-reference").value.trim();
+  if (!reference) { $("#sellerpayerr").textContent = "Enter the transaction reference."; return; }
+  busy(btn, true, "Submitting");
+  api("POST", "/api/seller/payment", { method: $("#seller-method").value, reference: reference }).then(function () { toast("Reference submitted for Owner verification"); viewSell(); }).catch(function (er) { busy(btn, false, true); $("#sellerpayerr").textContent = er.message; });
  }
  else if (kind === "sell") {
   var t = $("#f-title").value.trim(), pr = +$("#f-price").value, loc = $("#f-loc").value.trim(), bad = false;
