@@ -299,7 +299,7 @@ function viewHow() {
  var faqs = [
   ["How do I know the seller is real?", "Every seller has a profile with the year they joined and how many items they have sold. Read the description carefully and ask for more photos if you need them."],
   ["How do I pay?", "Trusted Marketplace does not process payments yet. After you order, the seller calls you to arrange payment, usually by MTN Mobile Money, Airtel Money or cash. Never pay before you have seen the item or are sure of the seller."],
-  ["What does it cost to sell?", "Listing is free."],
+  ["What does it cost to sell?", "Seller registration costs UGX 5,000 once. Your payment is checked by the Owner before you can publish listings."],
   ["Can I sell food and farm produce?", "Yes. Say when it was harvested and how much you have, and use the quantity field so buyers can order several."],
   ["What if I can not collect the item?", "Choose boda delivery inside Kampala or a courier upcountry at checkout. The delivery fee is shown before you order. You and the seller agree who arranges it."],
   ["Someone behaved badly. What do I do?", "Stop the deal and do not send money. Keep any messages and tell us so we can remove the listing."]
