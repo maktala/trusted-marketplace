@@ -183,15 +183,30 @@ function previewProduct() { var cid = $("#f-cat").value; return { id: 0, title: 
 function updatePreview() { var el = $("#preview"); if (el) el.innerHTML = card(previewProduct()).replace('href="#product-0"', 'href="#sell" tabindex="-1"'); }
 function shrinkImage(file) {
  return new Promise(function (resolve, reject) {
-  var img = new Image(), url = URL.createObjectURL(file);
-  img.onload = function () {
-   var m = 1280, r = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas");
-   c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-   resolve(c.toDataURL("image/jpeg", 0.82));
+  if (!file || !file.size) { reject(new Error("Choose a photo file first.")); return; }
+  var reader = new FileReader();
+  reader.onerror = function () { reject(new Error("The selected photo could not be opened. Try choosing it again from Gallery.")); };
+  reader.onload = function () {
+   var img = new Image();
+   img.onload = function () {
+    try {
+     var m = 1280, r = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas");
+     c.width = Math.max(1, Math.round(img.width * r)); c.height = Math.max(1, Math.round(img.height * r));
+     var ctx = c.getContext("2d");
+     if (!ctx) throw new Error("Your browser could not prepare the photo.");
+     ctx.drawImage(img, 0, 0, c.width, c.height);
+     var result = c.toDataURL("image/jpeg", 0.82);
+     if (!result || result === "data:,") throw new Error("The photo could not be converted. Try a smaller JPG or PNG.");
+     resolve(result);
+    } catch (err) { reject(err); }
+   };
+   img.onerror = function () {
+    var kind = file.type || "unknown format";
+    reject(new Error("This photo format (" + kind + ") could not be opened by your browser. Try a JPG or PNG photo."));
+   };
+   img.src = reader.result;
   };
-  img.onerror = function () { reject(new Error("That file could not be read as an image.")); };
-  img.src = url;
+  reader.readAsDataURL(file);
  });
 }
 
