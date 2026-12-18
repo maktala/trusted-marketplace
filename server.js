@@ -249,8 +249,8 @@ route("POST", "/api/ads", (req, res, b) => {
   limit("ad:" + ip(req), 5, 36e5);
   const title = str(b.title, 70, "Advert title");
   const description = str(b.description, 500, "Description");
-  const contact = str(b.contact, 20, "Contact number").replace(/[\\s-]/g, "");
-  if (!/^\\+?\\d{9,13}$/.test(contact)) throw bad("Enter a valid phone or WhatsApp number.");
+  const contact = str(b.contact, 20, "Contact number").replace(/[\s-]/g, "");
+  if (!/^\+?\d{9,13}$/.test(contact)) throw bad("Enter a valid phone or WhatsApp number.");
   const method = str(b.method, 10, "Payment method").toLowerCase();
   if (!["mtn", "airtel"].includes(method)) throw bad("Choose MTN or Airtel Money.");
   const reference = str(b.reference, 80, "Transaction reference");
@@ -261,7 +261,7 @@ route("POST", "/api/ads", (req, res, b) => {
   const image = saveImage(b.image);
   const r = q("INSERT INTO ads(title,description,image,contact,method,reference,days,price,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
     .run(title, description, image, contact, method, reference, days, prices[days], now());
-  notifyAdmins("New advert awaiting approval", "New advert: " + title + "\\nContact: " + contact + "\\nDuration: " + days + " days\\nPayment: " + method.toUpperCase() + "\\nReference: " + reference + "\\nAmount: UGX " + prices[days].toLocaleString("en-US") + "\\nReview it in the Owner dashboard.");
+  notifyAdmins("New advert awaiting approval", "New advert: " + title + "\nContact: " + contact + "\nDuration: " + days + " days\nPayment: " + method.toUpperCase() + "\nReference: " + reference + "\nAmount: UGX " + prices[days].toLocaleString("en-US") + "\nReview it in the Owner dashboard.");
   return { id: Number(r.lastInsertRowid), status: "pending" };
 });
 
