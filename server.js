@@ -71,21 +71,25 @@ const MAIL_KEY = process.env.RESEND_API_KEY || "";
 const MAIL_FROM = process.env.MAIL_FROM || "Trusted Marketplace <onboarding@resend.dev>";
 const MAIL_URL = process.env.MAIL_API_URL || "https://api.resend.com/emails";
 function sendMail(to, subject, text) {
-  if (!MAIL_KEY || !to) return Promise.resolve(false);
-  return fetch(MAIL_URL, { method: "POST", headers: { Authorization: "Bearer " + MAIL_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text }) })
-    .then((r) => { if (!r.ok) console.error("Email to " + to + " failed with status " + r.status); return r.ok; })
-    .catch((e) => { console.error("Email to " + to + " failed: " + e.message); return false; });
+  const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  if (!MAIL_KEY || !recipients.length) return Promise.resolve(false);
+  return fetch(MAIL_URL, { method: "POST", headers: { Authorization: "Bearer " + MAIL_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: MAIL_FROM, to: recipients, subject, text }) })
+    .then((r) => { if (!r.ok) console.error("Email delivery failed with status " + r.status); return r.ok; })
+    .catch((e) => { console.error("Email delivery failed: " + e.message); return false; });
+}
+function notifyAdmins(subject, text) {
+  if (ADMIN_EMAILS.length) sendMail(ADMIN_EMAILS, subject, text);
 }
 function notifyOrder(order, lines, buyer, delivery) {
   const money = (n) => "UGX " + Math.round(n).toLocaleString("en-US");
   const items = lines.map((x) => "- " + x.l.title + " x " + x.qty + " (" + money(x.l.price * x.qty) + ")").join("\n");
   const body = "Order " + order.no + "\n\n" + items + "\n\nDelivery: " + delivery + "\nTotal: " + money(order.total) + "\nPayment plan: " + order.pay + "\n\nBuyer: " + buyer.name + ", " + buyer.phone + "\n";
-  if (ADMIN_EMAIL) sendMail(ADMIN_EMAIL, "New order " + order.no, body + "\nOpen the Owner dashboard to manage it.");
+  notifyAdmins("New order " + order.no, body + "\nOpen the Owner dashboard to manage it.");
   const bySeller = new Map();
   lines.forEach((x) => { if (!bySeller.has(x.l.user_id)) bySeller.set(x.l.user_id, []); bySeller.get(x.l.user_id).push(x); });
   for (const [sid, ls] of bySeller) {
     const seller = q("SELECT email FROM users WHERE id=?").get(sid);
-    if (seller && seller.email !== ADMIN_EMAIL) sendMail(seller.email, "You have a new order " + order.no,
+    if (seller && !ADMIN_EMAILS.includes(seller.email)) sendMail(seller.email, "You have a new order " + order.no,
       "Someone ordered your item. Call the buyer to arrange payment and handover.\n\n" + ls.map((x) => "- " + x.l.title + " x " + x.qty).join("\n") + "\n\nBuyer: " + buyer.name + ", " + buyer.phone + "\nDelivery: " + delivery + "\n");
   }
 }
@@ -208,6 +212,7 @@ route("POST", "/api/register", (req, res, b) => {
   const r = q("INSERT INTO users(name,email,phone,pass_hash,salt,created_at) VALUES(?,?,?,?,?,?)").run(name, email, phone, hashPassword(pw, salt), salt, now());
   setSession(req, res, Number(r.lastInsertRowid));
   const u = q("SELECT * FROM users WHERE id=?").get(Number(r.lastInsertRowid));
+  notifyAdmins("New seller registered: " + name, "A new Trusted Market account has registered.\n\nName: " + name + "\nEmail: " + email + "\nPhone: " + phone + "\n\nOpen the Owner dashboard to review the account.");
   return { user: publicUser(u) };
 });
 
@@ -277,6 +282,7 @@ route("POST", "/api/seller/payment", (req, res, b) => {
   if (row.seller_payment_status === "pending") throw bad("Your payment reference is already awaiting Owner verification.");
   q("UPDATE users SET seller_payment_status='pending',seller_payment_method=?,seller_payment_reference=?,seller_payment_submitted_at=?,seller_paid_at=NULL WHERE id=?")
     .run(method, reference, now(), u.id);
+  notifyAdmins("Seller payment awaiting verification", "A seller has submitted a UGX 5,000 registration payment for verification.\n\nSeller: " + u.name + "\nEmail: " + u.email + "\nMethod: " + method.toUpperCase() + "\nTransaction reference: " + reference + "\n\nOpen the Owner dashboard to verify the payment.");
   return { status: "pending" };
 });
 
@@ -295,6 +301,7 @@ route("POST", "/api/listings", (req, res, b) => {
   const image = b.image ? saveImage(b.image) : null;
   const r = q("INSERT INTO listings(user_id,title,category,price,cond,location,description,image,stock,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
     .run(u.id, title, b.category, price, b.condition, location, description, image, stock, now());
+  notifyAdmins("New product listing: " + title, "A new product has been posted on Trusted Market.\n\nProduct: " + title + "\nCategory: " + b.category + "\nPrice: UGX " + price.toLocaleString("en-US") + "\nSeller: " + u.name + "\nSeller email: " + u.email + "\nLocation: " + location + "\n\nOpen the Owner dashboard to review the listing.");
   return { id: Number(r.lastInsertRowid) };
 });
 
@@ -383,7 +390,7 @@ route("GET", "/api/admin/overview", (req) => {
     items: q("SELECT oi.title,oi.qty,oi.price,u.name AS seller,u.phone AS seller_phone FROM order_items oi JOIN users u ON u.id=oi.seller_id WHERE oi.order_id=?").all(o.id),
   }));
   const sellerPayments = q("SELECT id,name,email,phone,seller_payment_method AS method,seller_payment_reference AS reference,seller_payment_submitted_at AS submitted_at FROM users WHERE seller_payment_status='pending' ORDER BY seller_payment_submitted_at ASC").all();
-  return { stats, users, listings, orders, sellerPayments, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAIL } };
+  return { stats, users, listings, orders, sellerPayments, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAILS } };
 });
 route("POST", "/api/admin/seller-payments/:id/status", (req, res, b, p) => {
   needAdmin(req);
