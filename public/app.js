@@ -63,8 +63,8 @@ function busy(btn, on, label) { if (!btn) return; btn.disabled = on; if (label) 
 /* ---------- views ---------- */
 function viewHome() {
  loading();
- Promise.all([api("GET", "/api/stats"), api("GET", "/api/listings?limit=8")]).then(function (r) {
-  var counts = r[0].counts, total = r[0].total, fresh = r[1].listings;
+ Promise.all([api("GET", "/api/stats"), api("GET", "/api/listings?limit=8"), api("GET", "/api/ads")]).then(function (r) {
+  var counts = r[0].counts, total = r[0].total, fresh = r[1].listings, ads = r[2].ads;
   var segs = CATS.map(function (c) { var n = counts[c.id] || 0; return '<button class="seg" data-act="cat" data-id="' + c.id + '" style="--h:' + c.h + ';--n:' + Math.max(n, 1) + '" aria-label="Browse ' + esc(c.name) + '"><span>' + esc(c.name) + '</span><b>' + n + '</b></button>'; }).join("");
   var chips = ["phone", "sofa", "maize", "bike", "laptop"].map(function (w) { return '<button class="chip" type="button" data-act="q" data-q="' + w + '">' + w + '</button>'; }).join("");
   var freshHtml = fresh.length ? '<div class="grid">' + fresh.map(card).join("") + '</div>' : '<div class="empty empty-home"><h3>Nothing is listed yet</h3><p class="muted">Be the first. Create an account and list something in about two minutes.</p><a class="btn primary" href="#sell">List an item</a></div>';
@@ -75,7 +75,7 @@ function viewHome() {
    '<form class="search" data-form="search" role="search"><label for="hq" style="position:absolute;left:-9999px">Search Trusted Marketplace</label><input id="hq" type="search" placeholder="Search phones, furniture, maize, bikes" autocomplete="off"><button class="btn primary" type="submit">Search</button></form>' +
    '<div class="chips"><span class="eyebrow">Popular</span>' + chips + '</div></div>' +
    '<div class="silo-wrap"><div class="silo" aria-label="Listings by category"><div class="silo-top"></div>' + segs + '</div><p class="eyebrow">Listings by category. Tap a band to browse.</p></div></section>' +
-   '<section class="section"><div class="sec-head"><div><p class="eyebrow">Newest first</p><h2>Fresh listings</h2></div><a href="#browse">See everything</a></div>' + freshHtml + '</section>' +
+   '<section class="section"><div class="sec-head"><div><p class="eyebrow">Sponsored</p><h2>Featured adverts</h2></div><a href="#advertise">Advertise here</a></div>' + (ads.length ? '<div class="grid">' + ads.map(function(ad){ return '<a class="card" href="https://wa.me/' + esc(ad.contact.replace(/^\\+/, "")) + '" target="_blank" rel="noopener"><div class="art"><img src="' + esc(ad.image) + '" alt="' + esc(ad.title) + '" loading="lazy"></div><div class="cbody"><span class="pill warn">Sponsored</span><h3>' + esc(ad.title) + '</h3><p class="meta">' + esc(ad.description) + '</p><p class="meta">Contact: ' + esc(ad.contact) + '</p></div></a>'; }).join("") + '</div>' : '<p class="muted">Promote your business to shoppers across Uganda.</p>') + '</section>' + '<section class="section"><div class="sec-head"><div><p class="eyebrow">Newest first</p><h2>Fresh listings</h2></div><a href="#browse">See everything</a></div>' + freshHtml + '</section>' +
    '<section class="section"><div class="sec-head"><div><p class="eyebrow">From listing to doorstep</p><h2>How a sale works</h2></div><a href="#how-it-works">Full guide</a></div><div class="steps">' +
    '<div class="step"><span class="eyebrow">Step 1</span><h3>Seller lists it</h3><p>Add a photo, a price and where the item is. It goes live straight away.</p></div>' +
    '<div class="step"><span class="eyebrow">Step 2</span><h3>Buyer places an order</h3><p>Pick delivery and how you plan to pay. The seller sees your order and your phone number.</p></div>' +
@@ -83,6 +83,12 @@ function viewHome() {
    '<section class="section"><div class="band"><div><p class="eyebrow">Got something to sell?</p><h2 style="margin:8px 0 14px">Turn what you are storing into cash.</h2><p class="muted" style="margin-bottom:20px;max-width:46ch">Create a free account and list in about two minutes. You choose the price and buyers contact you directly.</p><a class="btn primary" href="#sell">Start selling</a></div>' +
    '<ul><li>' + CHECK + 'Free to list, any item, any quantity</li><li>' + CHECK + 'See every order and offer in your account</li><li>' + CHECK + 'Buyers reach you on your mobile number</li><li>' + CHECK + 'Shoppers in Kampala, Entebbe, Jinja and beyond</li></ul></div></section></div>');
  }).catch(fail);
+}
+
+
+function viewAdvertise() {
+ var plans = [{d:7,p:10000},{d:14,p:18000},{d:30,p:30000}];
+ setApp('<div class="wrap"><div class="pagehead"><p class="eyebrow">Promote your business</p><h1 style="font-size:clamp(2rem,5vw,3rem)">Advertise on Trusted Market</h1><p class="muted">Upload your advert image, add your details and submit your payment reference. Your advert goes live only after the Owner verifies payment and approves it.</p></div><div class="sellgrid"><form class="form" data-form="advert"><div class="field"><label for="ad-title">Advert title</label><input id="ad-title" maxlength="70" required placeholder="Your shop or product name"></div><div class="field"><label for="ad-desc">Description</label><textarea id="ad-desc" maxlength="500" required placeholder="Tell shoppers what you offer"></textarea></div><div class="field"><label for="ad-contact">Phone or WhatsApp number</label><input id="ad-contact" type="tel" required placeholder="07XXXXXXXX"></div><div class="field"><label for="ad-img">Advert image</label><label class="drop" for="ad-img"><span id="ad-dropmsg">Tap to upload your advert image</span><input id="ad-img" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div><div class="field"><label for="ad-days">Advertising period</label><select id="ad-days">' + plans.map(function(p){return '<option value="'+p.d+'">'+p.d+' days - '+fmt(p.p)+'</option>';}).join('') + '</select></div><div class="panel"><b>Pay to either number</b><p>MTN: 0767221161 - Nakayemba Hadijah</p><p>Airtel: 0704487389 - Muhumuza Traver</p><label for="ad-method">Payment network</label><select id="ad-method"><option value="mtn">MTN Mobile Money</option><option value="airtel">Airtel Money</option></select><label for="ad-reference">Transaction reference</label><input id="ad-reference" maxlength="80" required placeholder="Enter transaction ID"></div><p class="formerr" id="ad-err" role="alert"></p><button class="btn primary" type="submit">Submit advert for approval</button></form><aside class="sticky"><div class="note"><b>Advertising prices</b><p>7 days: UGX 10,000</p><p>14 days: UGX 18,000</p><p>30 days: UGX 30,000</p></div></aside></div></div>');
 }
 
 function viewBrowse() {
@@ -284,7 +290,7 @@ function viewAdmin() {
  api("GET", "/api/admin/overview").then(function (d) {
   var s = d.stats;
   var tiles = [["Users", s.users], ["Active listings", s.listings], ["Orders", s.orders], ["Open orders", s.openOrders], ["Offers", s.offers], ["Order value", fmt(s.value)]].map(function (t) { return '<div class="panel" style="gap:4px"><span class="eyebrow">' + t[0] + '</span><span class="price" style="font-size:1.35rem">' + t[1] + '</span></div>'; }).join("");
-  var tabs = ["orders", "listings", "categories", "users", "seller-payments"].map(function (t) { return '<button class="chip" data-act="admintab" data-id="' + t + '" aria-pressed="' + (adminTab === t) + '">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>'; }).join("");
+  var tabs = ["orders", "listings", "categories", "users", "seller-payments", "ads"].map(function (t) { return '<button class="chip" data-act="admintab" data-id="' + t + '" aria-pressed="' + (adminTab === t) + '">' + t.charAt(0).toUpperCase() + t.slice(1) + '</button>'; }).join("");
   var body;
   if (adminTab === "orders") body = d.orders.length ? d.orders.map(function (o) {
    var st = STATUS[o.status] || [o.status, "off"], opts = Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === o.status ? " selected" : "") + '>' + STATUS[k][0] + '</option>'; }).join("");
@@ -293,6 +299,7 @@ function viewAdmin() {
   else if (adminTab === "listings") body = d.listings.length ? d.listings.map(function (p) {
    return '<div class="rowitem"><div class="l"><a class="art" href="#product-' + p.id + '" style="--h:' + catOf(p.category).h + '">' + artOf(p) + '</a><div class="t"><a href="#product-' + p.id + '"><h3>' + esc(p.title) + '</h3></a><span class="price">' + fmt(p.price) + '</span><span class="meta">By ' + esc(p.seller.name) + ', ' + esc(p.sellerEmail) + '. ' + p.stock + ' left</span></div></div><div class="r"><span class="pill ' + (p.status === "active" ? "ok" : "off") + '">' + esc(p.status) + '</span><button class="linkbtn" data-act="adminremove" data-id="' + p.id + '">Remove listing</button></div></div>';
   }).join("") : '<p class="muted">No listings.</p>';
+  else if (adminTab === "ads") body = d.ads.length ? d.ads.map(function(ad){ return '<div class="rowitem"><div class="l"><div class="art"><img src="' + esc(ad.image) + '" alt="' + esc(ad.title) + '"></div><div class="t"><h3>' + esc(ad.title) + '</h3><span class="meta">' + esc(ad.description) + '</span><span class="meta">Contact: ' + esc(ad.contact) + '</span><span class="meta">' + ad.days + ' days - ' + fmt(ad.price) + ' . ' + esc(ad.method.toUpperCase()) + ' reference: ' + esc(ad.reference) + '</span><span class="pill ' + (ad.status === "approved" ? "ok" : ad.status === "pending" ? "warn" : "off") + '">' + esc(ad.status) + '</span></div></div><div class="r">' + (ad.status === "pending" ? '<button class="btn primary" data-act="adapprove" data-id="' + ad.id + '">Approve</button><button class="btn ghost" data-act="adreject" data-id="' + ad.id + '">Reject</button>' : "") + '</div></div>'; }).join("") : '<p class="muted">No adverts submitted yet.</p>';
   else if (adminTab === "seller-payments") body = d.sellerPayments.length ? d.sellerPayments.map(function (p) {
    return '<div class="rowitem"><div class="t"><h3>' + esc(p.name) + '</h3><span class="meta">' + esc(p.email) + ' . <span class="mono">' + esc(p.phone) + '</span></span><span class="meta">' + (p.method === "mtn" ? "MTN Mobile Money" : "Airtel Money") + ' . Reference <b class="mono">' + esc(p.reference) + '</b></span><span class="meta">Submitted ' + dt(p.submitted_at) + '</span></div><div class="r"><button class="btn primary" data-act="sellerpayapprove" data-id="' + p.id + '">Approve</button><button class="btn ghost" data-act="sellerpayreject" data-id="' + p.id + '">Reject</button></div></div>';
   }).join("") : '<p class="muted">No seller payments are waiting for verification.</p>';
@@ -336,9 +343,10 @@ function route() {
  var h = (location.hash || "#home").slice(1), m = /^product-(\d+)$/.exec(h), name = m ? "product" : h;
  if (name !== "cart") state.order = null;
  window.scrollTo(0, 0);
- var titles = { browse: "Browse", sell: "Sell an item", cart: "Cart", "how-it-works": "How it works", home: "Buy and sell near you", login: "Sign in", register: "Create account", account: "Your account", admin: "Owner dashboard" };
+ var titles = { advertise: "Advertise", browse: "Browse", sell: "Sell an item", cart: "Cart", "how-it-works": "How it works", home: "Buy and sell near you", login: "Sign in", register: "Create account", account: "Your account", admin: "Owner dashboard" };
  if (m) viewProduct(m[1]);
  else if (name === "browse") viewBrowse();
+ else if (name === "advertise") viewAdvertise();
  else if (name === "sell") viewSell();
  else if (name === "cart") viewCart();
  else if (name === "login" || name === "register") { if (state.user) { go("account"); return; } viewAuth(name); }
@@ -376,6 +384,7 @@ document.addEventListener("click", function (e) {
  }
  else if (act === "catdel") { api("POST", "/api/admin/categories/" + id + "/delete", {}).then(function () { return loadCats(); }).then(function () { toast("Category deleted"); viewAdmin(); }).catch(function (er) { toast(er.message); }); }
  else if (act === "admintab") { adminTab = id; viewAdmin(); }
+ else if (act === "adapprove" || act === "adreject") { api("POST", "/api/admin/ads/" + id + "/status", { status: act === "adapprove" ? "approved" : "rejected" }).then(function(){ toast(act === "adapprove" ? "Advert approved" : "Advert rejected"); viewAdmin(); }).catch(fail); }
  else if (act === "sellerpayapprove" || act === "sellerpayreject") { api("POST", "/api/admin/seller-payments/" + id + "/status", { status: act === "sellerpayapprove" ? "approved" : "rejected" }).then(function () { toast(act === "sellerpayapprove" ? "Seller payment approved" : "Payment rejected"); viewAdmin(); }).catch(fail); }
  else if (act === "adminremove") { api("POST", "/api/admin/listings/" + id + "/remove", {}).then(function () { toast("Listing removed"); viewAdmin(); }).catch(fail); }
  else if (act === "adminban") { api("POST", "/api/admin/users/" + id + "/ban", { banned: el.getAttribute("data-ban") === "1" }).then(function () { toast("Account updated"); viewAdmin(); }).catch(fail); }
@@ -396,6 +405,7 @@ document.addEventListener("change", function (e) {
  onFilter(e);
  if (e.target.hasAttribute && e.target.hasAttribute("data-admin-order")) { api("POST", "/api/admin/orders/" + e.target.getAttribute("data-admin-order") + "/status", { status: e.target.value }).then(function () { toast("Order updated"); viewAdmin(); }).catch(function (er) { toast(er.message); viewAdmin(); }); return; }
  if (e.target.name === "delivery") updateSums();
+ if (e.target.id === "ad-img") { var adFile = e.target.files && e.target.files[0]; if (adFile) $("#ad-dropmsg").textContent = adFile.name + " selected"; }
  if (e.target.id === "f-img") {
   var file = e.target.files && e.target.files[0]; if (!file) return;
   shrinkImage(file).then(function (u) { state.draftImg = u; $("#dropmsg").textContent = "Photo added. Tap to change it."; updatePreview(); }).catch(function (er) { $("#dropmsg").textContent = er.message; });
@@ -423,6 +433,14 @@ document.addEventListener("submit", function (e) {
   if (!reference) { $("#sellerpayerr").textContent = "Enter the transaction reference."; return; }
   busy(btn, true, "Submitting");
   api("POST", "/api/seller/payment", { method: $("#seller-method").value, reference: reference }).then(function () { toast("Reference submitted for Owner verification"); viewSell(); }).catch(function (er) { busy(btn, false, true); $("#sellerpayerr").textContent = er.message; });
+ }
+ else if (kind === "advert") {
+  var file = $("#ad-img").files && $("#ad-img").files[0];
+  if (!file) { $("#ad-err").textContent = "Choose an advert image."; return; }
+  $("#ad-err").textContent = ""; busy(btn, true, "Submitting");
+  shrinkImage(file).then(function(img){ return api("POST", "/api/ads", { title: $("#ad-title").value, description: $("#ad-desc").value, contact: $("#ad-contact").value, image: img, days: +$("#ad-days").value, method: $("#ad-method").value, reference: $("#ad-reference").value.trim() }); })
+   .then(function(){ toast("Advert submitted. It will appear after Owner approval."); go("home"); })
+   .catch(function(er){ busy(btn, false, true); $("#ad-err").textContent = er.message; });
  }
  else if (kind === "sell") {
   var t = $("#f-title").value.trim(), pr = +$("#f-price").value, loc = $("#f-loc").value.trim(), bad = false;
