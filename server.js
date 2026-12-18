@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS categories(
 CREATE TABLE IF NOT EXISTS offers(
   id INTEGER PRIMARY KEY, listing_id INTEGER NOT NULL REFERENCES listings(id), buyer_id INTEGER NOT NULL REFERENCES users(id),
   amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ads(
+  id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, image TEXT NOT NULL,
+  contact TEXT NOT NULL, method TEXT NOT NULL, reference TEXT NOT NULL, days INTEGER NOT NULL,
+  price INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL,
+  starts_at INTEGER, ends_at INTEGER);
 `);
 
 const userColumns = db.prepare("PRAGMA table_info(users)").all().map((c) => c.name);
@@ -238,6 +243,28 @@ route("GET", "/api/stats", () => {
   return { counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
 });
 
+route("GET", "/api/ads", () => ({ ads: q("SELECT id,title,description,image,contact,ends_at FROM ads WHERE status='approved' AND ends_at>? ORDER BY created_at DESC LIMIT 6").all(now()) }));
+
+route("POST", "/api/ads", (req, res, b) => {
+  limit("ad:" + ip(req), 5, 36e5);
+  const title = str(b.title, 70, "Advert title");
+  const description = str(b.description, 500, "Description");
+  const contact = str(b.contact, 20, "Contact number").replace(/[\s-]/g, "");
+  if (!/^\+?\d{9,13}$/.test(contact)) throw bad("Enter a valid phone or WhatsApp number.");
+  const method = str(b.method, 10, "Payment method").toLowerCase();
+  if (!["mtn", "airtel"].includes(method)) throw bad("Choose MTN or Airtel Money.");
+  const reference = str(b.reference, 80, "Transaction reference");
+  if (!/^[A-Za-z0-9-]{5,80}$/.test(reference)) throw bad("Enter a valid transaction reference.");
+  const days = int(b.days, 7, 30, "Advertising duration");
+  if (![7,14,30].includes(days)) throw bad("Choose 7, 14 or 30 days.");
+  const prices = {7:10000,14:18000,30:30000};
+  const image = saveImage(b.image);
+  const r = q("INSERT INTO ads(title,description,image,contact,method,reference,days,price,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run(title, description, image, contact, method, reference, days, prices[days], now());
+  notifyAdmins("New advert awaiting approval", "New advert: " + title + "\nContact: " + contact + "\nDuration: " + days + " days\nPayment: " + method.toUpperCase() + "\nReference: " + reference + "\nAmount: UGX " + prices[days].toLocaleString("en-US") + "\nReview it in the Owner dashboard.");
+  return { id: Number(r.lastInsertRowid), status: "pending" };
+});
+
 route("GET", "/api/listings", (req, res, b, params, url) => {
   const sp = url.searchParams, where = ["l.status='active'"], args = [];
   const c = sp.get("category"); if (c && catIds().includes(c)) { where.push("l.category=?"); args.push(c); }
@@ -390,8 +417,21 @@ route("GET", "/api/admin/overview", (req) => {
     items: q("SELECT oi.title,oi.qty,oi.price,u.name AS seller,u.phone AS seller_phone FROM order_items oi JOIN users u ON u.id=oi.seller_id WHERE oi.order_id=?").all(o.id),
   }));
   const sellerPayments = q("SELECT id,name,email,phone,seller_payment_method AS method,seller_payment_reference AS reference,seller_payment_submitted_at AS submitted_at FROM users WHERE seller_payment_status='pending' ORDER BY seller_payment_submitted_at ASC").all();
-  return { stats, users, listings, orders, sellerPayments, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAILS } };
+  const ads = q("SELECT * FROM ads ORDER BY created_at DESC LIMIT 300").all();
+  return { stats, users, listings, orders, sellerPayments, ads, mail: { enabled: !!MAIL_KEY, to: ADMIN_EMAILS } };
 });
+route("POST", "/api/admin/ads/:id/status", (req, res, b, p) => {
+  needAdmin(req);
+  if (!["approved", "rejected"].includes(b.status)) throw bad("Choose approve or reject.");
+  const ad = q("SELECT * FROM ads WHERE id=?").get(+p.id);
+  if (!ad) throw new HttpError(404, "Advert not found.");
+  if (ad.status !== "pending") throw bad("This advert has already been reviewed.");
+  const start = b.status === "approved" ? now() : null;
+  const end = start ? start + ad.days * 864e5 : null;
+  q("UPDATE ads SET status=?,starts_at=?,ends_at=? WHERE id=?").run(b.status, start, end, ad.id);
+  return { ok: true };
+});
+
 route("POST", "/api/admin/seller-payments/:id/status", (req, res, b, p) => {
   needAdmin(req);
   if (!["approved", "rejected"].includes(b.status)) throw bad("Choose approve or reject.");
